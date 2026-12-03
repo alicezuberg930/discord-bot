@@ -12,6 +12,7 @@ describe('QuestionController', () => {
     model: 'gemini-flash-latest',
     usage: {
       inputTokens: 7,
+      cachedInputTokens: 5,
       outputTokens: 2,
       totalTokens: 9,
     },

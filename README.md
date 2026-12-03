@@ -130,7 +130,12 @@ Studio to trusted administrators, and define an appropriate retention policy.
    ```
 
 The key stays on the server and is never sent to Discord clients or returned by
-the HTTP API.
+the HTTP API. The game wiki in
+`src/assets/Wiki_Van_Dao_Nghich_Menh_v1.md` is loaded as UTF-8 at startup. On
+the first question it is stored in a 720-hour (30-day) Gemini context cache. The
+cache is reused across questions, refreshed before it expires, and removed
+during a graceful shutdown. If the selected model cannot create a context cache,
+requests automatically fall back to sending the complete system instruction.
 
 ## Run
 
@@ -162,7 +167,8 @@ curl -X POST http://localhost:3000/question \
 ```
 
 The JSON response contains `answer`, `model`, and token `usage` fields. The
-`answer` value contains the same Markdown sent to Discord.
+`cachedInputTokens` usage field shows how many input tokens came from the Gemini
+context cache. The `answer` value contains the same Markdown sent to Discord.
 
 Other useful commands:
 
