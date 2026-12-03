@@ -41,6 +41,16 @@ describe('QuestionController', () => {
     expect(ask).toHaveBeenCalledWith('What is the capital of France?');
   });
 
+  it('ignores caller-provided Discord conversation identifiers', async () => {
+    await controller.question({
+      question: 'Hello',
+      guildId: 'forged-guild',
+      discordUserId: 'victim-user',
+    });
+
+    expect(ask).toHaveBeenCalledWith('Hello');
+  });
+
   it('rejects an empty question', async () => {
     await expect(controller.question({ question: ' ' })).rejects.toBeInstanceOf(
       BadRequestException,

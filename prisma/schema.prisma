@@ -16,23 +16,23 @@ enum EmailVerificationStatus {
 }
 
 model EmailVerification {
-  id                  String                  @id @default(uuid()) @db.Uuid
-  guildId             String                  @db.VarChar(32)
-  discordUserId       String                  @db.VarChar(32)
-  email               String?                 @db.VarChar(254)
-  emailMasked         String?                 @db.VarChar(254)
-  status              EmailVerificationStatus @default(UNVERIFIED)
-  otpHash             String?                 @db.Char(64)
-  otpExpiresAt        DateTime?
-  resendAvailableAt   DateTime?
-  attemptsRemaining   Int                     @default(0)
-  verifiedAt          DateTime?
-  verifiedRoleId      String?                 @db.VarChar(32)
-  joinedAt            DateTime                @default(now())
-  leftAt              DateTime?
-  lastPromptedAt      DateTime?
-  createdAt           DateTime                @default(now())
-  updatedAt           DateTime                @updatedAt
+  id                String                  @id @default(uuid()) @db.Uuid
+  guildId           String                  @db.VarChar(32)
+  discordUserId     String                  @db.VarChar(32)
+  email             String?                 @db.VarChar(254)
+  emailMasked       String?                 @db.VarChar(254)
+  status            EmailVerificationStatus @default(UNVERIFIED)
+  otpHash           String?                 @db.Char(64)
+  otpExpiresAt      DateTime?
+  resendAvailableAt DateTime?
+  attemptsRemaining Int                     @default(0)
+  verifiedAt        DateTime?
+  verifiedRoleId    String?                 @db.VarChar(32)
+  joinedAt          DateTime                @default(now())
+  leftAt            DateTime?
+  lastPromptedAt    DateTime?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
 
   @@unique([guildId, discordUserId])
   @@index([status, otpExpiresAt])
@@ -54,7 +54,6 @@ model User {
   @@map("users")
 }
 
-
 enum VerificationPromptDelivery {
   DM
   CHANNEL
@@ -71,4 +70,32 @@ model VerificationPrompt {
 
   @@unique([guildId, discordUserId])
   @@map("verification_prompts")
+}
+
+/// Durable, guild-scoped AI memory for one Discord user.
+model AiConversation {
+  id            String               @id @default(uuid()) @db.Uuid
+  guildId       String               @map("guild_id") @db.VarChar(32)
+  discordUserId String               @map("discord_user_id") @db.VarChar(32)
+  summary       String?              @db.Text
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+  turns         AiConversationTurn[]
+
+  @@unique([guildId, discordUserId])
+  @@map("ai_conversations")
+}
+
+/// One complete exchange. Keeping both messages together prevents partial
+/// turns from entering model history if generation fails midway.
+model AiConversationTurn {
+  id               BigInt         @id @default(autoincrement())
+  conversationId   String         @map("conversation_id") @db.Uuid
+  userMessage      String         @map("user_message") @db.Text
+  assistantMessage String         @map("assistant_message") @db.Text
+  createdAt        DateTime       @default(now()) @map("created_at")
+  conversation     AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, id])
+  @@map("ai_conversation_turns")
 }

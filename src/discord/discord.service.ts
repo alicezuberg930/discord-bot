@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   HttpException,
   Injectable,
   Logger,
@@ -12,7 +13,6 @@ import {
   GatewayIntentBits,
   MessageFlags,
   Options,
-  Partials,
   REST,
   RESTEvents,
   Routes,
@@ -21,8 +21,8 @@ import {
   type Guild,
 } from 'discord.js';
 import type { EnvironmentVariables } from '../config/environment.js';
+import { ConversationService } from '../conversation/conversation.service.js';
 import { LiveUpdatesService } from '../live/live-updates.service.js';
-import { OllamaService } from '../ollama/ollama.service.js';
 import { UserVerificationService } from '../verification/user-verification.service.js';
 import { splitDiscordMarkdown } from './discord-markdown.js';
 
@@ -40,7 +40,8 @@ export interface DiscordPingResponse {
 
 @Injectable()
 export class DiscordService
-  implements OnApplicationBootstrap, OnApplicationShutdown {
+  implements OnApplicationBootstrap, OnApplicationShutdown
+{
   private readonly logger = new Logger(DiscordService.name);
   private readonly client = new Client({
     makeCache: Options.cacheWithLimits({
@@ -57,10 +58,10 @@ export class DiscordService
 
   constructor(
     private readonly configService: ConfigService<EnvironmentVariables, true>,
-    private readonly ollamaService: OllamaService,
+    private readonly conversationService: ConversationService,
     private readonly userVerificationService: UserVerificationService,
     private readonly liveUpdatesService: LiveUpdatesService,
-  ) { }
+  ) {}
 
   async onApplicationBootstrap(): Promise<void> {
     if (!this.configService.get('DISCORD_ENABLED', { infer: true })) {
@@ -133,6 +134,11 @@ export class DiscordService
 
         if (interaction.commandName === 'question') {
           await this.answerQuestion(interaction);
+          return;
+        }
+
+        if (interaction.commandName === 'reset-conversation') {
+          await this.resetConversation(interaction);
         }
       } catch (error) {
         await this.handleInteractionError(interaction, error);
@@ -222,6 +228,7 @@ export class DiscordService
       new SlashCommandBuilder()
         .setName('question')
         .setDescription('Chăm sóc khách hàng')
+        .setDMPermission(false)
         .addStringOption((option) =>
           option
             .setName('text')
@@ -229,6 +236,11 @@ export class DiscordService
             .setRequired(true)
             .setMaxLength(4_000),
         )
+        .toJSON(),
+      new SlashCommandBuilder()
+        .setName('reset-conversation')
+        .setDescription('Xóa lịch sử trò chuyện AI của bạn trong máy chủ này')
+        .setDMPermission(false)
         .toJSON(),
     ];
     const route = guildId
@@ -241,18 +253,23 @@ export class DiscordService
 
     this.logger.log(
       guildId
-        ? `Registered /ping and /question in Discord guild ${guildId}`
-        : 'Registered /ping and /question globally (Discord may take time to propagate them)',
+        ? `Registered /ping, /question and /reset-conversation in Discord guild ${guildId}`
+        : 'Registered /ping, /question and /reset-conversation globally (Discord may take time to propagate them)',
     );
   }
 
   private async answerQuestion(
     interaction: ChatInputCommandInteraction,
   ): Promise<void> {
+    const guildId = this.requireGuildId(interaction);
     const question = interaction.options.getString('text', true);
     await interaction.deferReply();
 
-    const result = await this.ollamaService.ask(question);
+    const result = await this.conversationService.ask({
+      guildId,
+      discordUserId: interaction.user.id,
+      question,
+    });
     const chunks = splitDiscordMarkdown(result.answer);
 
     await interaction.editReply(chunks[0]);
@@ -260,6 +277,33 @@ export class DiscordService
     for (const chunk of chunks.slice(1)) {
       await interaction.followUp(chunk);
     }
+  }
+
+  private async resetConversation(
+    interaction: ChatInputCommandInteraction,
+  ): Promise<void> {
+    const guildId = this.requireGuildId(interaction);
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    const erased = await this.conversationService.reset({
+      guildId,
+      discordUserId: interaction.user.id,
+    });
+
+    await interaction.editReply(
+      erased
+        ? 'Lịch sử trò chuyện AI của bạn đã được xóa.'
+        : 'Bạn chưa có lịch sử trò chuyện AI để xóa.',
+    );
+  }
+
+  private requireGuildId(interaction: ChatInputCommandInteraction): string {
+    if (!interaction.guildId) {
+      throw new BadRequestException(
+        'Conversation memory is only available inside a Discord server.',
+      );
+    }
+
+    return interaction.guildId;
   }
 
   private async handleInteractionError(

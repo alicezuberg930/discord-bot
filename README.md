@@ -1,7 +1,8 @@
 # NestJS Discord bot
 
 A small NestJS 12 application that connects to Discord through `discord.js` and
-provides `/ping` and Ollama-powered `/question` slash commands. The HTTP server
+provides `/ping`, Ollama-powered `/question`, and `/reset-conversation` slash
+commands. The HTTP server
 exposes health at `GET /`, Discord status at `GET /ping`, and Ollama questions at
 `POST /question`. New members can submit their account name, Vietnamese phone
 number, and CCCD through a private modal to receive the `member` role.
@@ -41,6 +42,11 @@ The `users` table stores an auto-incrementing ID, account name, phone, CCCD,
 guild ID, Discord user ID, optional previously known email, `created_at`, and
 `update_at`. Registered users who rejoin are recognized from PostgreSQL and have
 their role restored automatically.
+
+The `ai_conversations` and `ai_conversation_turns` tables store Discord AI
+memory as message text. Memory is scoped by both Discord guild ID and Discord
+user ID, so the same user has separate conversations in separate servers. No
+Ollama context-token arrays are persisted.
 
 ## Configure Discord
 
@@ -83,6 +89,7 @@ their role restored automatically.
    Members holding any of them count as verified: they are not prompted, the
    button only tells them they are verified, and the bot does not give the
    original verified role back to them.
+
 4. Let members **without** the verified role see the verification channel, and
    give the bot **View Channel**, **Send Messages**, and **Read Message
    History** there.
@@ -131,8 +138,37 @@ BEARER_TOKEN=your-caddy-bearer-token
 ```
 
 The bearer token stays on the server and is sent only in the `Authorization`
-header to Caddy. Each request posts the model, the current question and
-`stream: false` to `/api/generate`, then waits for the completed response.
+header to Caddy. Requests are non-streaming and wait for the completed Ollama
+response. The public HTTP endpoint uses `/api/generate`; Discord conversations
+use `/api/chat` so the application can send explicit system, user, and assistant
+messages.
+
+## Discord conversation memory
+
+`/question` remembers each user's conversation within the current Discord
+server. Every request sends the base system prompt, the durable summary when one
+exists, no more than the latest 20 complete question/answer turns, and the new
+question. The summary is sent as labeled, untrusted reference data rather than
+as a system instruction.
+
+After a 21st stored turn, the oldest 10 turns are summarized and removed in one
+database transaction, leaving the newest 11 raw turns. The raw window then grows
+again until the next compaction. If summarization fails, no turns are deleted;
+the next question retries compaction before answering so unsummarized context is
+not silently skipped.
+
+Questions and resets from the same guild/user pair are serialized in process so
+their database order cannot race. This assumes one running bot process. If the
+bot is later scaled to multiple replicas, add a distributed or PostgreSQL
+advisory lock for the same guild/user key.
+
+Users can run `/reset-conversation` to permanently delete their summary and all
+stored turns in that server. Conversation data otherwise remains in PostgreSQL
+until it is reset or removed under your database retention policy.
+
+The unauthenticated public `POST /question` endpoint is intentionally stateless.
+It ignores extra caller-provided Discord identifiers; only an authenticated
+Discord interaction can select durable Discord memory.
 
 ## Run
 
@@ -153,7 +189,8 @@ guild count, and process uptime. It does not expose the bot token.
 
 Ask Ollama from Discord with `/question text:your question`. Ollama's
 Discord-compatible Markdown is preserved, and long answers are split safely
-across multiple messages.
+across multiple messages. Run `/reset-conversation` to erase your memory for the
+current server.
 
 The same feature is available over HTTP:
 
@@ -179,24 +216,24 @@ npm run start:prod
 
 ## Environment variables
 
-| Variable | Required | Description |
-| --- | --- | --- |
-| `PORT` | No | HTTP port; defaults to `3000`. |
-| `DATABASE_ENABLED` | No | Enables PostgreSQL persistence; defaults to `true`. |
-| `DATABASE_URL` | Yes | Prisma PostgreSQL connection string. |
-| `DISCORD_ENABLED` | No | Set to `false` to run without connecting to Discord. |
-| `DISCORD_TOKEN` | Yes when enabled | Secret bot token from the Bot page. |
-| `DISCORD_CLIENT_ID` | Yes when enabled | Discord application ID. |
-| `DISCORD_GUILD_ID` | No | Test server ID for immediate guild-scoped command registration. |
-| `OLLAMA_BASE_URL` | No | Ollama/Caddy URL; defaults to `http://192.168.1.48:11434`. |
-| `OLLAMA_MODEL` | No | Ollama model; defaults to `qwen3.8:27b-q8_0`. |
-| `BEARER_TOKEN` | For `/question` | Bearer token required by Caddy. |
-| `VERIFICATION_CHANNEL_ID` | For user verification | Channel that holds the verification panel and new-member prompts. |
-| `VERIFIED_ROLE_ID` | Recommended | Exact role to assign after successful verification. |
-| `VERIFIED_ROLE_NAME` | No | Role name fallback; defaults to `member`. |
-| `EXTRA_VERIFIED_ROLE_IDS` | No | Comma-separated role IDs (e.g. promoted ranks) that also count as verified. |
-| `EXPORT_USERNAME` | For `/export-excel` | Login name for the member page and Excel export. Leave empty (with `EXPORT_PASSWORD`) to disable the endpoint. |
-| `EXPORT_PASSWORD` | For `/export-excel` | Login password, at least 12 characters. |
+| Variable                  | Required              | Description                                                                                                    |
+| ------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `PORT`                    | No                    | HTTP port; defaults to `3000`.                                                                                 |
+| `DATABASE_ENABLED`        | No                    | Enables PostgreSQL persistence; defaults to `true`.                                                            |
+| `DATABASE_URL`            | Yes                   | Prisma PostgreSQL connection string.                                                                           |
+| `DISCORD_ENABLED`         | No                    | Set to `false` to run without connecting to Discord.                                                           |
+| `DISCORD_TOKEN`           | Yes when enabled      | Secret bot token from the Bot page.                                                                            |
+| `DISCORD_CLIENT_ID`       | Yes when enabled      | Discord application ID.                                                                                        |
+| `DISCORD_GUILD_ID`        | No                    | Test server ID for immediate guild-scoped command registration.                                                |
+| `OLLAMA_BASE_URL`         | No                    | Ollama/Caddy URL; defaults to `http://192.168.1.48:11434`.                                                     |
+| `OLLAMA_MODEL`            | No                    | Ollama model; defaults to `qwen3.8:27b-q8_0`.                                                                  |
+| `BEARER_TOKEN`            | For `/question`       | Bearer token required by Caddy.                                                                                |
+| `VERIFICATION_CHANNEL_ID` | For user verification | Channel that holds the verification panel and new-member prompts.                                              |
+| `VERIFIED_ROLE_ID`        | Recommended           | Exact role to assign after successful verification.                                                            |
+| `VERIFIED_ROLE_NAME`      | No                    | Role name fallback; defaults to `member`.                                                                      |
+| `EXTRA_VERIFIED_ROLE_IDS` | No                    | Comma-separated role IDs (e.g. promoted ranks) that also count as verified.                                    |
+| `EXPORT_USERNAME`         | For `/export-excel`   | Login name for the member page and Excel export. Leave empty (with `EXPORT_PASSWORD`) to disable the endpoint. |
+| `EXPORT_PASSWORD`         | For `/export-excel`   | Login password, at least 12 characters.                                                                        |
 
 ## Member page and Excel export
 

@@ -18,10 +18,22 @@ export interface OllamaAnswer {
   };
 }
 
+export type OllamaChatRole = 'system' | 'user' | 'assistant';
+
+export interface OllamaChatMessage {
+  role: OllamaChatRole;
+  content: string;
+}
+
+export interface OllamaChatOptions {
+  numPredict?: number;
+}
+
 @Injectable()
 export class OllamaService {
   private readonly logger = new Logger(OllamaService.name);
   private readonly generateUrl: string;
+  private readonly chatUrl: string;
   private readonly model: string;
   private readonly bearerToken?: string;
 
@@ -30,11 +42,47 @@ export class OllamaService {
   ) {
     const baseUrl = this.configService.get('OLLAMA_BASE_URL', { infer: true });
     this.generateUrl = new URL('/api/generate', `${baseUrl}/`).toString();
+    this.chatUrl = new URL('/api/chat', `${baseUrl}/`).toString();
     this.model = this.configService.get('OLLAMA_MODEL', { infer: true });
     this.bearerToken = this.configService.get('BEARER_TOKEN', { infer: true });
   }
 
   async ask(question: string): Promise<OllamaAnswer> {
+    return this.request(
+      this.generateUrl,
+      {
+        model: this.model,
+        prompt: question,
+        stream: false,
+        system: INSTRUCTION_PROMPT,
+      },
+      readGenerateAnswer,
+    );
+  }
+
+  async chat(
+    messages: OllamaChatMessage[],
+    options: OllamaChatOptions = {},
+  ): Promise<OllamaAnswer> {
+    return this.request(
+      this.chatUrl,
+      {
+        model: this.model,
+        messages,
+        stream: false,
+        ...(options.numPredict === undefined
+          ? {}
+          : { options: { num_predict: options.numPredict } }),
+      },
+      readChatAnswer,
+    );
+  }
+
+  private async request(
+    url: string,
+    body: Record<string, unknown>,
+    readAnswer: (payload: Record<string, unknown>) => string,
+  ): Promise<OllamaAnswer> {
     if (!this.bearerToken) {
       throw new ServiceUnavailableException(
         'Ollama is not configured. Add BEARER_TOKEN to .env and restart the app.',
@@ -42,19 +90,14 @@ export class OllamaService {
     }
 
     try {
-      const response = await fetch(this.generateUrl, {
+      const response = await fetch(url, {
         method: 'POST',
         headers: {
           Accept: 'application/json',
           Authorization: `Bearer ${this.bearerToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          model: this.model,
-          prompt: question,
-          stream: false,
-          system: INSTRUCTION_PROMPT
-        }),
+        body: JSON.stringify(body),
       });
 
       if (!response.ok) {
@@ -63,11 +106,11 @@ export class OllamaService {
 
       const payload: unknown = await response.json();
 
-      if (!isRecord(payload) || typeof payload.response !== 'string') {
+      if (!isRecord(payload)) {
         throw new Error('Ollama returned an invalid response');
       }
 
-      const answer = payload.response.trim();
+      const answer = readAnswer(payload).trim();
 
       if (!answer) {
         throw new Error('Ollama returned an empty response');
@@ -98,6 +141,25 @@ export class OllamaService {
       );
     }
   }
+}
+
+function readGenerateAnswer(payload: Record<string, unknown>): string {
+  if (typeof payload.response !== 'string') {
+    throw new Error('Ollama returned an invalid generate response');
+  }
+
+  return payload.response;
+}
+
+function readChatAnswer(payload: Record<string, unknown>): string {
+  if (
+    !isRecord(payload.message) ||
+    typeof payload.message.content !== 'string'
+  ) {
+    throw new Error('Ollama returned an invalid chat response');
+  }
+
+  return payload.message.content;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

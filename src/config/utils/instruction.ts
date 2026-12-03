@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 const wikiPath = new URL(
-    '../../assets/Wiki_Van_Dao_Nghich_Menh_v1.md',
+    '../../assets/Wiki_v0.md',
     import.meta.url,
 );
 

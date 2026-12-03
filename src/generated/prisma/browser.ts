@@ -33,3 +33,14 @@ export type User = Prisma.UserModel
  * startup scan of existing members does not send it again on every restart.
  */
 export type VerificationPrompt = Prisma.VerificationPromptModel
+/**
+ * Model AiConversation
+ * Durable, guild-scoped AI memory for one Discord user.
+ */
+export type AiConversation = Prisma.AiConversationModel
+/**
+ * Model AiConversationTurn
+ * One complete exchange. Keeping both messages together prevents partial
+ * turns from entering model history if generation fails midway.
+ */
+export type AiConversationTurn = Prisma.AiConversationTurnModel

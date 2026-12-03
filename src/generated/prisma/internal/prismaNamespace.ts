@@ -399,7 +399,9 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   EmailVerification: 'EmailVerification',
   User: 'User',
-  VerificationPrompt: 'VerificationPrompt'
+  VerificationPrompt: 'VerificationPrompt',
+  AiConversation: 'AiConversation',
+  AiConversationTurn: 'AiConversationTurn'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -415,7 +417,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "emailVerification" | "user" | "verificationPrompt"
+    modelProps: "emailVerification" | "user" | "verificationPrompt" | "aiConversation" | "aiConversationTurn"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -641,6 +643,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    AiConversation: {
+      payload: Prisma.$AiConversationPayload<ExtArgs>
+      fields: Prisma.AiConversationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AiConversationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AiConversationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload>
+        }
+        findFirst: {
+          args: Prisma.AiConversationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AiConversationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload>
+        }
+        findMany: {
+          args: Prisma.AiConversationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload>[]
+        }
+        create: {
+          args: Prisma.AiConversationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload>
+        }
+        createMany: {
+          args: Prisma.AiConversationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AiConversationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload>[]
+        }
+        delete: {
+          args: Prisma.AiConversationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload>
+        }
+        update: {
+          args: Prisma.AiConversationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload>
+        }
+        deleteMany: {
+          args: Prisma.AiConversationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AiConversationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AiConversationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload>[]
+        }
+        upsert: {
+          args: Prisma.AiConversationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationPayload>
+        }
+        aggregate: {
+          args: Prisma.AiConversationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAiConversation>
+        }
+        groupBy: {
+          args: Prisma.AiConversationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AiConversationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AiConversationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AiConversationCountAggregateOutputType> | number
+        }
+      }
+    }
+    AiConversationTurn: {
+      payload: Prisma.$AiConversationTurnPayload<ExtArgs>
+      fields: Prisma.AiConversationTurnFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AiConversationTurnFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AiConversationTurnFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload>
+        }
+        findFirst: {
+          args: Prisma.AiConversationTurnFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AiConversationTurnFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload>
+        }
+        findMany: {
+          args: Prisma.AiConversationTurnFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload>[]
+        }
+        create: {
+          args: Prisma.AiConversationTurnCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload>
+        }
+        createMany: {
+          args: Prisma.AiConversationTurnCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AiConversationTurnCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload>[]
+        }
+        delete: {
+          args: Prisma.AiConversationTurnDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload>
+        }
+        update: {
+          args: Prisma.AiConversationTurnUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload>
+        }
+        deleteMany: {
+          args: Prisma.AiConversationTurnDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AiConversationTurnUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AiConversationTurnUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload>[]
+        }
+        upsert: {
+          args: Prisma.AiConversationTurnUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiConversationTurnPayload>
+        }
+        aggregate: {
+          args: Prisma.AiConversationTurnAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAiConversationTurn>
+        }
+        groupBy: {
+          args: Prisma.AiConversationTurnGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AiConversationTurnGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AiConversationTurnCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AiConversationTurnCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -727,6 +877,29 @@ export const VerificationPromptScalarFieldEnum = {
 } as const
 
 export type VerificationPromptScalarFieldEnum = (typeof VerificationPromptScalarFieldEnum)[keyof typeof VerificationPromptScalarFieldEnum]
+
+
+export const AiConversationScalarFieldEnum = {
+  id: 'id',
+  guildId: 'guildId',
+  discordUserId: 'discordUserId',
+  summary: 'summary',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AiConversationScalarFieldEnum = (typeof AiConversationScalarFieldEnum)[keyof typeof AiConversationScalarFieldEnum]
+
+
+export const AiConversationTurnScalarFieldEnum = {
+  id: 'id',
+  conversationId: 'conversationId',
+  userMessage: 'userMessage',
+  assistantMessage: 'assistantMessage',
+  createdAt: 'createdAt'
+} as const
+
+export type AiConversationTurnScalarFieldEnum = (typeof AiConversationTurnScalarFieldEnum)[keyof typeof AiConversationTurnScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -826,6 +999,20 @@ export type EnumVerificationPromptDeliveryFieldRefInput<$PrismaModel> = FieldRef
  * Reference to a field of type 'VerificationPromptDelivery[]'
  */
 export type ListEnumVerificationPromptDeliveryFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VerificationPromptDelivery[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt'
+ */
+export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt[]'
+ */
+export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
     
 
 
@@ -996,6 +1183,8 @@ export type GlobalOmitConfig = {
   emailVerification?: Prisma.EmailVerificationOmit
   user?: Prisma.UserOmit
   verificationPrompt?: Prisma.VerificationPromptOmit
+  aiConversation?: Prisma.AiConversationOmit
+  aiConversationTurn?: Prisma.AiConversationTurnOmit
 }
 
 /* Types for Logging */

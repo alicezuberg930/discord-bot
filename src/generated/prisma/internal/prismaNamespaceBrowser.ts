@@ -53,7 +53,9 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   EmailVerification: 'EmailVerification',
   User: 'User',
-  VerificationPrompt: 'VerificationPrompt'
+  VerificationPrompt: 'VerificationPrompt',
+  AiConversation: 'AiConversation',
+  AiConversationTurn: 'AiConversationTurn'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -119,6 +121,29 @@ export const VerificationPromptScalarFieldEnum = {
 } as const
 
 export type VerificationPromptScalarFieldEnum = (typeof VerificationPromptScalarFieldEnum)[keyof typeof VerificationPromptScalarFieldEnum]
+
+
+export const AiConversationScalarFieldEnum = {
+  id: 'id',
+  guildId: 'guildId',
+  discordUserId: 'discordUserId',
+  summary: 'summary',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AiConversationScalarFieldEnum = (typeof AiConversationScalarFieldEnum)[keyof typeof AiConversationScalarFieldEnum]
+
+
+export const AiConversationTurnScalarFieldEnum = {
+  id: 'id',
+  conversationId: 'conversationId',
+  userMessage: 'userMessage',
+  assistantMessage: 'assistantMessage',
+  createdAt: 'createdAt'
+} as const
+
+export type AiConversationTurnScalarFieldEnum = (typeof AiConversationTurnScalarFieldEnum)[keyof typeof AiConversationTurnScalarFieldEnum]
 
 
 export const SortOrder = {

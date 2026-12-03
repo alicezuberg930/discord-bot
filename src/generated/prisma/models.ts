@@ -11,4 +11,6 @@
 export type * from './models/EmailVerification.js'
 export type * from './models/User.js'
 export type * from './models/VerificationPrompt.js'
+export type * from './models/AiConversation.js'
+export type * from './models/AiConversationTurn.js'
 export type * from './commonInputTypes.js'
