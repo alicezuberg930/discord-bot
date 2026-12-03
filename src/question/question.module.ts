@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { GeminiModule } from '../gemini/gemini.module.js';
+import { OllamaModule } from '../ollama/ollama.module.js';
 import { QuestionController } from './question.controller.js';
 
 @Module({
-  imports: [GeminiModule],
+  imports: [OllamaModule],
   controllers: [QuestionController],
 })
 export class QuestionModule {}

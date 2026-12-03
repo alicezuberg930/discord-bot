@@ -21,8 +21,8 @@ import {
   type Guild,
 } from 'discord.js';
 import type { EnvironmentVariables } from '../config/environment.js';
-import { GeminiService } from '../gemini/gemini.service.js';
 import { LiveUpdatesService } from '../live/live-updates.service.js';
+import { OllamaService } from '../ollama/ollama.service.js';
 import { UserVerificationService } from '../verification/user-verification.service.js';
 import { splitDiscordMarkdown } from './discord-markdown.js';
 
@@ -57,7 +57,7 @@ export class DiscordService
 
   constructor(
     private readonly configService: ConfigService<EnvironmentVariables, true>,
-    private readonly geminiService: GeminiService,
+    private readonly ollamaService: OllamaService,
     private readonly userVerificationService: UserVerificationService,
     private readonly liveUpdatesService: LiveUpdatesService,
   ) { }
@@ -252,7 +252,7 @@ export class DiscordService
     const question = interaction.options.getString('text', true);
     await interaction.deferReply();
 
-    const result = await this.geminiService.ask(question);
+    const result = await this.ollamaService.ask(question);
     const chunks = splitDiscordMarkdown(result.answer);
 
     await interaction.editReply(chunks[0]);

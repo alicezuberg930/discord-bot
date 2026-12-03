@@ -6,8 +6,9 @@ export interface EnvironmentVariables {
   DISCORD_TOKEN?: string;
   DISCORD_CLIENT_ID?: string;
   DISCORD_GUILD_ID?: string;
-  GEMINI_API_KEY?: string;
-  GEMINI_MODEL: string;
+  OLLAMA_BASE_URL: string;
+  OLLAMA_MODEL: string;
+  BEARER_TOKEN?: string;
   VERIFICATION_CHANNEL_ID?: string;
   VERIFIED_ROLE_ID?: string;
   VERIFIED_ROLE_NAME: string;
@@ -149,6 +150,26 @@ function portValue(config: Record<string, unknown>): number {
   return integerValue(config, 'PORT', 3_000, 1, 65_535);
 }
 
+function httpUrlValue(
+  config: Record<string, unknown>,
+  key: string,
+  defaultValue: string,
+): string {
+  const value = optionalString(config, key) ?? defaultValue;
+
+  try {
+    const url = new URL(value);
+
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      throw new Error('unsupported protocol');
+    }
+
+    return url.toString().replace(/\/$/, '');
+  } catch {
+    throw new Error(`${key} must be a valid HTTP or HTTPS URL`);
+  }
+}
+
 export function validateEnvironment(
   config: Record<string, unknown>,
 ): EnvironmentVariables {
@@ -171,9 +192,13 @@ export function validateEnvironment(
     DISCORD_TOKEN: discordToken,
     DISCORD_CLIENT_ID: discordClientId,
     DISCORD_GUILD_ID: optionalString(config, 'DISCORD_GUILD_ID'),
-    GEMINI_API_KEY: optionalConfiguredString(config, 'GEMINI_API_KEY'),
-    GEMINI_MODEL:
-      optionalString(config, 'GEMINI_MODEL') ?? 'gemini-flash-latest',
+    OLLAMA_BASE_URL: httpUrlValue(
+      config,
+      'OLLAMA_BASE_URL',
+      'http://192.168.1.48:11434',
+    ),
+    OLLAMA_MODEL: optionalString(config, 'OLLAMA_MODEL') ?? 'qwen3.8:27b-q8_0',
+    BEARER_TOKEN: optionalConfiguredString(config, 'BEARER_TOKEN'),
     VERIFICATION_CHANNEL_ID: optionalString(config, 'VERIFICATION_CHANNEL_ID'),
     VERIFIED_ROLE_ID: optionalString(config, 'VERIFIED_ROLE_ID'),
     VERIFIED_ROLE_NAME:

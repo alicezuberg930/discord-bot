@@ -4,7 +4,7 @@ export function splitDiscordMarkdown(markdown: string): string[] {
   const content = markdown.trim();
 
   if (!content) {
-    return ['Gemini returned an empty response.'];
+    return ['Ollama returned an empty response.'];
   }
 
   const chunks = splitRawContent(content);

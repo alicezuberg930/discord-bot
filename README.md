@@ -1,8 +1,8 @@
 # NestJS Discord bot
 
 A small NestJS 12 application that connects to Discord through `discord.js` and
-provides `/ping` and Gemini-powered `/question` slash commands. The HTTP server
-exposes health at `GET /`, Discord status at `GET /ping`, and Gemini questions at
+provides `/ping` and Ollama-powered `/question` slash commands. The HTTP server
+exposes health at `GET /`, Discord status at `GET /ping`, and Ollama questions at
 `POST /question`. New members can submit their account name, Vietnamese phone
 number, and CCCD through a private modal to receive the `member` role.
 Registration data is persisted through Prisma in PostgreSQL.
@@ -119,23 +119,20 @@ Phone numbers and CCCDs are sensitive personal data and are stored as plain
 strings in PostgreSQL as requested. Restrict database access, backups, and Prisma
 Studio to trusted administrators, and define an appropriate retention policy.
 
-## Configure Gemini
+## Configure Ollama
 
-1. Create an API key in [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. Put the key in `.env`:
+The bot sends non-streaming requests to the Caddy-protected Ollama server on the
+local network. Configure its URL, model and bearer token in `.env`:
 
-   ```dotenv
-   GEMINI_API_KEY=your-gemini-api-key
-   GEMINI_MODEL=gemini-flash-latest
-   ```
+```dotenv
+OLLAMA_BASE_URL=http://192.168.1.48:11434
+OLLAMA_MODEL=qwen3.8:27b-q8_0
+BEARER_TOKEN=your-caddy-bearer-token
+```
 
-The key stays on the server and is never sent to Discord clients or returned by
-the HTTP API. The game wiki in
-`src/assets/Wiki_Van_Dao_Nghich_Menh_v1.md` is loaded as UTF-8 at startup. On
-the first question it is stored in a 720-hour (30-day) Gemini context cache. The
-cache is reused across questions, refreshed before it expires, and removed
-during a graceful shutdown. If the selected model cannot create a context cache,
-requests automatically fall back to sending the complete system instruction.
+The bearer token stays on the server and is sent only in the `Authorization`
+header to Caddy. Each request posts the model, the current question and
+`stream: false` to `/api/generate`, then waits for the completed response.
 
 ## Run
 
@@ -154,7 +151,7 @@ curl http://localhost:3000/ping
 The HTTP response includes the connection status, gateway latency, bot identity,
 guild count, and process uptime. It does not expose the bot token.
 
-Ask Gemini from Discord with `/question text:your question`. Gemini's
+Ask Ollama from Discord with `/question text:your question`. Ollama's
 Discord-compatible Markdown is preserved, and long answers are split safely
 across multiple messages.
 
@@ -166,9 +163,9 @@ curl -X POST http://localhost:3000/question \
   -d '{"question":"Explain dependency injection in NestJS"}'
 ```
 
-The JSON response contains `answer`, `model`, and token `usage` fields. The
-`cachedInputTokens` usage field shows how many input tokens came from the Gemini
-context cache. The `answer` value contains the same Markdown sent to Discord.
+The JSON response contains `answer`, `model`, and token `usage` fields. Token
+counts come from Ollama's completed generation response. The `answer` value
+contains the same Markdown sent to Discord.
 
 Other useful commands:
 
@@ -191,8 +188,9 @@ npm run start:prod
 | `DISCORD_TOKEN` | Yes when enabled | Secret bot token from the Bot page. |
 | `DISCORD_CLIENT_ID` | Yes when enabled | Discord application ID. |
 | `DISCORD_GUILD_ID` | No | Test server ID for immediate guild-scoped command registration. |
-| `GEMINI_API_KEY` | For `/question` | Server-side key from Google AI Studio. |
-| `GEMINI_MODEL` | No | Gemini model; defaults to `gemini-flash-latest`. |
+| `OLLAMA_BASE_URL` | No | Ollama/Caddy URL; defaults to `http://192.168.1.48:11434`. |
+| `OLLAMA_MODEL` | No | Ollama model; defaults to `qwen3.8:27b-q8_0`. |
+| `BEARER_TOKEN` | For `/question` | Bearer token required by Caddy. |
 | `VERIFICATION_CHANNEL_ID` | For user verification | Channel that holds the verification panel and new-member prompts. |
 | `VERIFIED_ROLE_ID` | Recommended | Exact role to assign after successful verification. |
 | `VERIFIED_ROLE_NAME` | No | Role name fallback; defaults to `member`. |
@@ -263,5 +261,5 @@ Vite serves the page at `http://localhost:5173/export-excel/` and proxies the
 API to port 3000. UI components live in `web/src/components/ui` (shadcn/ui).
 
 `.env` is ignored by Git. Keep both API credentials private. If the Discord token
-is exposed, reset it in the Discord Developer Portal; if the Gemini key is
-exposed, revoke it in Google AI Studio.
+is exposed, reset it in the Discord Developer Portal; if the Caddy bearer token
+is exposed, rotate it in the Caddy authentication configuration.

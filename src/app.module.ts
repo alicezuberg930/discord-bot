@@ -5,7 +5,7 @@ import { AppService } from './app.service.js';
 import { validateEnvironment } from './config/environment.js';
 import { DiscordModule } from './discord/discord.module.js';
 import { ExcelExportModule } from './export/excel-export.module.js';
-import { GeminiModule } from './gemini/gemini.module.js';
+import { OllamaModule } from './ollama/ollama.module.js';
 import { QuestionModule } from './question/question.module.js';
 
 @Module({
@@ -15,7 +15,7 @@ import { QuestionModule } from './question/question.module.js';
       isGlobal: true,
       validate: validateEnvironment,
     }),
-    GeminiModule,
+    OllamaModule,
     DiscordModule,
     QuestionModule,
     ExcelExportModule,

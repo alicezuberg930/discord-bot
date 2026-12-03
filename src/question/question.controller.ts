@@ -1,16 +1,16 @@
 import { BadRequestException, Body, Controller, Post } from '@nestjs/common';
-import { GeminiService, type GeminiAnswer } from '../gemini/gemini.service.js';
+import { OllamaService, type OllamaAnswer } from '../ollama/ollama.service.js';
 
 const MAX_QUESTION_LENGTH = 4_000;
 
 @Controller()
 export class QuestionController {
-  constructor(private readonly geminiService: GeminiService) {}
+  constructor(private readonly ollamaService: OllamaService) {}
 
   @Post('question')
-  async question(@Body() body: unknown): Promise<GeminiAnswer> {
+  async question(@Body() body: unknown): Promise<OllamaAnswer> {
     const question = this.readQuestion(body);
-    return this.geminiService.ask(question);
+    return this.ollamaService.ask(question);
   }
 
   private readQuestion(body: unknown): string {

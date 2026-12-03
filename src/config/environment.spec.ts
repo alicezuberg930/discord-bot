@@ -18,8 +18,9 @@ describe('validateEnvironment', () => {
       DISCORD_TOKEN: 'a-real-token',
       DISCORD_CLIENT_ID: '123456789012345678',
       DISCORD_GUILD_ID: undefined,
-      GEMINI_API_KEY: undefined,
-      GEMINI_MODEL: 'gemini-flash-latest',
+      OLLAMA_BASE_URL: 'http://192.168.1.48:11434',
+      OLLAMA_MODEL: 'qwen3.8:27b-q8_0',
+      BEARER_TOKEN: undefined,
       VERIFICATION_CHANNEL_ID: undefined,
       VERIFIED_ROLE_ID: undefined,
       VERIFIED_ROLE_NAME: 'member',
@@ -70,14 +71,24 @@ describe('validateEnvironment', () => {
     ).toThrow('DISCORD_TOKEN must be set to a real value in .env');
   });
 
-  it('treats a placeholder Gemini key as not configured', () => {
+  it('treats a placeholder bearer token as not configured', () => {
     expect(
       validateEnvironment({
         DATABASE_ENABLED: 'false',
         DISCORD_ENABLED: 'false',
-        GEMINI_API_KEY: 'replace-with-your-gemini-api-key',
-      }).GEMINI_API_KEY,
+        BEARER_TOKEN: 'replace-with-your-caddy-bearer-token',
+      }).BEARER_TOKEN,
     ).toBeUndefined();
+  });
+
+  it('rejects an invalid Ollama URL', () => {
+    expect(() =>
+      validateEnvironment({
+        DATABASE_ENABLED: 'false',
+        DISCORD_ENABLED: 'false',
+        OLLAMA_BASE_URL: 'file:///ollama',
+      }),
+    ).toThrow('OLLAMA_BASE_URL must be a valid HTTP or HTTPS URL');
   });
 });
 
